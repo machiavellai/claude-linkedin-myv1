@@ -87,6 +87,11 @@
         <option value="image">Images</option>
         <option value="video">Videos</option>
       </select>
+      <select id="folder">
+        <option value="">All folders</option>
+        <option value="generated/">generated/</option>
+        <option value="carousel/">carousel/</option>
+      </select>
       <input id="tag" placeholder="filter by tag" style="width:140px" />
       <button id="refresh">Refresh</button>
     </div>
@@ -115,6 +120,7 @@
     const grid = document.getElementById('grid');
     const empty = document.getElementById('empty');
     const typeSel = document.getElementById('type');
+    const folderSel = document.getElementById('folder');
     const tagInput = document.getElementById('tag');
     const refreshBtn = document.getElementById('refresh');
     const dropzone = document.getElementById('dropzone');
@@ -146,6 +152,7 @@
       grid.innerHTML = '';
       empty.hidden = true;
       const params = new URLSearchParams({ type: typeSel.value });
+      if (folderSel.value) params.set('prefix', folderSel.value);
       if (tagInput.value.trim()) params.set('tag', tagInput.value.trim());
       try {
         const res = await fetch('/api/media?' + params);
@@ -172,6 +179,7 @@
         <div class="meta">
           <div class="name">${item.publicId.split('/').pop()}</div>
           <div>${item.format} · ${fmtBytes(item.bytes)} · ${fmtDate(item.createdAt)}</div>
+          ${item.tags?.length ? `<div style="margin-top:4px">${item.tags.slice(0,3).map(t => `<span style="background:#0a0b0d;padding:1px 5px;border-radius:3px;margin-right:4px">${t}</span>`).join('')}</div>` : ''}
         </div>
       `;
       el.onclick = () => openModal(item);
@@ -186,6 +194,7 @@
       modalUrl.textContent = item.url;
       modalMeta.textContent = JSON.stringify(item, null, 2);
       modal.showModal();
+      navigator.clipboard?.writeText(item.url).then(() => showToast('URL copied'));
     }
     modal.addEventListener('click', e => { if (e.target === modal) modal.close(); });
 
@@ -220,6 +229,7 @@
 
     refreshBtn.onclick = load;
     typeSel.onchange = load;
+    folderSel.onchange = load;
     tagInput.addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
 
     load();

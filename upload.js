@@ -1,4 +1,5 @@
 import { cloudinary } from './client.js';
+import { appendManifest } from './manifest.js';
 import { basename, extname } from 'node:path';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -65,7 +66,7 @@ export async function uploadMedia(filePath, options = {}) {
     throw e;
   }
 
-  return {
+  const meta = {
     url: result.secure_url,
     publicId: result.public_id,
     resourceType: result.resource_type,
@@ -75,8 +76,11 @@ export async function uploadMedia(filePath, options = {}) {
     height: result.height,
     duration: result.duration,
     createdAt: result.created_at,
-    tags: result.tags,
+    tags: result.tags ?? tags,
+    source: options.source ?? basename(filePath),
   };
+  appendManifest(meta);
+  return meta;
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url).toLowerCase() === process.argv[1].toLowerCase();
