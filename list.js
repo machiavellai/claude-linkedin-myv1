@@ -1,15 +1,10 @@
 import { cloudinary } from './client.js';
+import { readManifest } from './manifest.js';
 import { fileURLToPath } from 'node:url';
 
-export async function listMedia({ type = 'image', prefix = 'generated/', max = 100, tag } = {}) {
-  if (tag) {
-    const result = await cloudinary.api.resources_by_tag(tag, {
-      resource_type: type,
-      max_results: max,
-      direction: 'desc',
-    });
-    return result.resources;
-  }
+const DEFAULT_PREFIXES = ['generated/', 'carousel/'];
+
+async function listByPrefix(prefix, type, max) {
   const result = await cloudinary.api.resources({
     type: 'upload',
     resource_type: type,
@@ -19,6 +14,36 @@ export async function listMedia({ type = 'image', prefix = 'generated/', max = 1
   });
   return result.resources;
 }
+
+export async function listMedia({ type = 'image', prefix, max = 100, tag } = {}) {
+  if (tag) {
+    const result = await cloudinary.api.resources_by_tag(tag, {
+      resource_type: type,
+      max_results: max,
+      direction: 'desc',
+    });
+    return result.resources;
+  }
+  if (prefix) {
+    return listByPrefix(prefix, type, max);
+  }
+  const batches = await Promise.all(
+    DEFAULT_PREFIXES.map(p => listByPrefix(p, type, max))
+  );
+  const seen = new Set();
+  const merged = [];
+  for (const batch of batches) {
+    for (const r of batch) {
+      if (seen.has(r.public_id)) continue;
+      seen.add(r.public_id);
+      merged.push(r);
+    }
+  }
+  merged.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  return merged.slice(0, max);
+}
+
+export { readManifest };
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url).toLowerCase() === process.argv[1].toLowerCase();
 if (isMain) {

@@ -8,7 +8,9 @@
   "scripts": {
     "upload": "node upload.js",
     "list": "node list.js",
-    "gallery": "node gallery.js"
+    "gallery": "node gallery.js",
+    "generate:carousel": "node carousel.js",
+    "generate:video": "node generate-video.js"
   },
   "dependencies": {
     "cloudinary": "^2.5.1",

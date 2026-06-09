@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { PDFDocument } from 'pdf-lib';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { cloudinary } from './client.js';
+import { appendManifest } from './manifest.js';
 
 const TOKEN = process.env.BUFFER_API_TOKEN;
 const CHANNEL_ID = process.env.LINKEDIN_CHANNEL_ID;
@@ -88,6 +89,16 @@ async function uploadPdfAsRaw(localPath) {
     tags: ['carousel', 'linkedin', 'pdf'],
   });
   console.log(`PDF URL: ${result.secure_url}`);
+  appendManifest({
+    url: result.secure_url,
+    publicId: result.public_id,
+    resourceType: result.resource_type,
+    format: result.format,
+    bytes: result.bytes,
+    createdAt: result.created_at,
+    tags: result.tags ?? ['carousel', 'linkedin', 'pdf'],
+    source: `${PDF_PUBLIC_ID}.pdf`,
+  });
   return result.secure_url;
 }
 

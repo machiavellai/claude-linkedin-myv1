@@ -6,6 +6,7 @@ node_modules/
 # Generated outputs (canonical copies live on Cloudinary)
 output/
 tmp/
+media-manifest.json
 
 # Local Claude Code config + uploaded skill archives
 .claude/
